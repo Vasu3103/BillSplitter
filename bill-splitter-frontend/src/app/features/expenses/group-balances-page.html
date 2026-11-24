@@ -1,0 +1,45 @@
+<p class="eyebrow">SHARED BILLS</p><h1>Group balances</h1>
+@if (loading()) { <app-state-panel kind="loading" title="Loading balances" message="Adding up payments and shares…" /> }
+@else if (loadError()) { <app-state-panel kind="error" title="Group unavailable" [message]="loadError()" actionLabel="Try again" (action)="load()" /> }
+@else if (data(); as group) {
+  <div class="heading"><a [routerLink]="['/groups', group.groupId]">← {{ group.groupName }}</a><button class="secondary" (click)="load()">Refresh</button></div>
+  <p class="page-intro">Money paid minus your share, plus confirmed repayments sent, minus confirmed repayments received. Positive balances are money to receive; negative balances are money owed.</p>
+  <p><a [routerLink]="['/groups', group.groupId, 'repayments']">Repayments and suggestions</a> · <a routerLink="/activity" [queryParams]="{ groupId: group.groupId }">Group activity</a></p>
+  @if (group.archived) { <p class="notice">This group is archived. Its balances remain part of your account summary.</p> }
+  <ul class="balance-list">@for (member of group.members; track member.userId) {
+    <li><div><strong>{{ member.name }}</strong>@if (member.status !== 'ACTIVE') { <p class="muted">{{ member.status === 'LEFT' ? 'Past member · Left' : 'Past member · Removed' }}</p> }
+      <p>{{ label(member.balance) }} <strong>{{ absolute(member.balance) | currency:group.currency:'symbol':'1.2-2' }}</strong></p>
+      <p class="muted">Paid {{ member.paid | currency:group.currency:'symbol':'1.2-2' }} · Share {{ member.allocated | currency:group.currency:'symbol':'1.2-2' }}</p></div>
+      <button class="secondary" (click)="choose(member.userId)" [attr.aria-label]="'Explain balance for ' + member.name">Explain</button></li>
+  }</ul>
+  <p class="muted">All member balances add up to {{ group.totalBalance | currency:group.currency:'symbol':'1.2-2' }}. Pending and rejected repayments do not affect balances.</p>
+  <section class="card" aria-labelledby="explanation-heading"><h2 id="explanation-heading">Balance explanation</h2>
+    <label for="balance-member">Member</label><select id="balance-member" [ngModel]="userId()" (ngModelChange)="choose($event)">@for (member of group.members; track member.userId) { <option [ngValue]="member.userId">{{ member.name }}</option> }</select>
+    @if (entryLoading()) { <app-state-panel kind="loading" title="Loading explanation" message="Finding this member's bills…" /> }
+    @else if (entryError()) { <app-state-panel kind="error" title="Could not load explanation" [message]="entryError()" actionLabel="Try again" (action)="loadEntries()" /> }
+    @else if (explanation(); as detail) {
+      <p><strong>{{ detail.member.name }}</strong> · {{ label(detail.member.balance) }} {{ absolute(detail.member.balance) | currency:group.currency:'symbol':'1.2-2' }}</p>
+      <p class="muted">Paid {{ detail.member.paid | currency:group.currency:'symbol':'1.2-2' }} − Shares {{ detail.member.allocated | currency:group.currency:'symbol':'1.2-2' }} + Confirmed repayments sent {{ (detail.member.repaymentSent || '0.00') | currency:group.currency:'symbol':'1.2-2' }} − Received {{ (detail.member.repaymentReceived || '0.00') | currency:group.currency:'symbol':'1.2-2' }}.</p>
+      @if (!detail.totalItems) { <app-state-panel title="No bills contribute yet" message="This member has no payments or allocated shares in this group." /> }
+      @else {
+        <ul class="entry-list">@for (entry of detail.items; track entry.expense.id) {
+          <li><a [routerLink]="['/expenses', entry.expense.id]">{{ entry.expense.description }}</a><p class="muted">{{ entry.expense.expenseDate | date:'mediumDate' }} · Paid by {{ entry.expense.payerName }}</p>
+            <p>Paid {{ entry.paid | currency:group.currency:'symbol':'1.2-2' }} − Share {{ entry.allocated | currency:group.currency:'symbol':'1.2-2' }} = <strong>{{ entry.change | currency:group.currency:'symbol':'1.2-2' }}</strong></p></li>
+        }</ul>
+        @if (!detail.items.length) { <p class="notice">No bills on this page. Return to the previous page.</p> }
+        <nav class="pagination" aria-label="Explanation pages"><button class="secondary" [disabled]="page() === 0" (click)="changePage(page() - 1)">Previous</button><span>Page {{ page() + 1 }} of {{ detail.totalPages }}</span><button class="secondary" [disabled]="page() + 1 >= detail.totalPages" (click)="changePage(page() + 1)">Next</button></nav>
+      }
+    }
+  </section>
+  <section class="card"><h2>Confirmed repayments</h2>
+    @if (repaymentLoading()) { <app-state-panel kind="loading" title="Loading repayments" message="Finding this member's confirmed transfers…" /> }
+    @else if (repaymentError()) { <app-state-panel kind="error" title="Could not load repayments" [message]="repaymentError()" actionLabel="Try again" (action)="loadRepayments()" /> }
+    @else if (repayments(); as records) {
+      @if (!records.totalItems) { <p class="muted">No confirmed repayments contribute to this balance.</p> }
+      @else {
+        <ul class="entry-list repayment-entries">@for (entry of records.items; track entry.settlement.id) { <li><a [routerLink]="['/settlements', entry.settlement.id]">{{ entry.settlement.senderName }} → {{ entry.settlement.recipientName }}</a><p>{{ entry.settlement.settlementDate | date:'mediumDate' }} · Balance change {{ entry.change | currency:group.currency:'symbol':'1.2-2' }}</p></li> }</ul>
+        <nav class="pagination" aria-label="Confirmed repayment pages"><button class="secondary" [disabled]="repaymentPage() === 0" (click)="changeRepaymentPage(repaymentPage() - 1)">Previous repayments</button><span>Page {{ repaymentPage() + 1 }} of {{ records.totalPages }}</span><button class="secondary" [disabled]="repaymentPage() + 1 >= records.totalPages" (click)="changeRepaymentPage(repaymentPage() + 1)">Next repayments</button></nav>
+      }
+    }
+  </section>
+}

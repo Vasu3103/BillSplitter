@@ -1,0 +1,28 @@
+.back-link { display: inline-block; margin-bottom: 24px; text-decoration: none; font-weight: 600; }
+.heading, .archive-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.heading h1 { margin-bottom: 0; } .heading h2 { margin: 0; }
+button { width: auto; margin: 0; }
+.meta { color: #526b67; font-size: .85rem; margin-bottom: 28px; }
+.detail-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.card { padding: 24px; background: white; border: 1px solid #dbe5e4; border-radius: 16px; min-width: 0; }
+h2 { font-size: 1.15rem; margin: 0 0 16px; } h3 { font-size: 1rem; }
+.member-list, .pending-list { list-style: none; padding: 0; margin: 0; }
+.member-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 0; border-bottom: 1px solid #edf1f0; }
+.member-list li:first-child { padding-top: 0; } .member-list li:last-child { border-bottom: 0; }
+.member-list strong, .member-email, .pending-list li { overflow-wrap: anywhere; }
+.member-email { font-size: .8rem; color: #526b67; margin: 6px 0 10px; }
+.badge { display: inline-block; font-size: .75rem; color: #0b7165; background: #e5f1ee; padding: 4px 8px; border-radius: 6px; }
+.member-actions { display: flex; align-items: center; flex-direction: column; gap: 8px; flex-shrink: 0; }
+.member-actions button { padding: 8px 12px; font-size: .8rem; }
+.text-button { background: transparent; padding: 8px 0; } .danger { color: #922b27; }
+.help { font-size: .85rem; }
+details { margin: 20px 0; } summary { cursor: pointer; color: #526b67; margin-bottom: 16px; }
+form button { align-self: flex-start; margin-top: 16px; }
+.pending-heading { margin-top: 32px; } .pending-list li { padding: 12px 0; font-size: .85rem; }
+.pending-list .badge { margin-left: 6px; }
+.settings { margin-top: 24px; } .settings form { max-width: 560px; }
+.expense-shortcuts { margin-bottom: 24px; }
+.archive-row { margin-top: 24px; border-top: 1px solid #edf1f0; padding-top: 16px; }
+.archive-row p { font-size: .85rem; } .archive-row button { white-space: nowrap; }
+@media (max-width: 1000px) { .detail-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 540px) { .member-list li, .archive-row, .heading { align-items: flex-start; flex-direction: column; } .member-actions { flex-direction: row; flex-wrap: wrap; } .card { padding: 20px; } }

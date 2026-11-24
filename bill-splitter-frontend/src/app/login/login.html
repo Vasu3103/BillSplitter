@@ -1,0 +1,21 @@
+<main class="auth-page">
+  <section class="auth-card" aria-labelledby="login-title">
+    <a class="brand" routerLink="/">BillSplitter</a>
+    <h1 id="login-title">Welcome back</h1>
+    <p class="muted">Log in to manage your shared expenses.</p>
+    @if (notice) { <p class="notice" role="status">{{ notice }}</p> }
+    @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+    <form [formGroup]="form" (ngSubmit)="login()" [attr.aria-busy]="loading()">
+      <label for="login-email">Email</label>
+      <input id="login-email" type="email" formControlName="email" autocomplete="username" maxlength="254"
+        [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid" aria-describedby="login-email-error">
+      @if (form.controls.email.touched && form.controls.email.invalid) { <small id="login-email-error" class="field-error">Enter a valid email address.</small> }
+      <label for="login-password">Password</label>
+      <input id="login-password" type="password" formControlName="password" autocomplete="current-password" maxlength="72"
+        [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid" aria-describedby="login-password-error">
+      @if (form.controls.password.touched && form.controls.password.invalid) { <small id="login-password-error" class="field-error">Enter your password (up to 72 characters).</small> }
+      <button type="submit" [disabled]="loading()">{{ loading() ? 'Logging in…' : 'Log in' }}</button>
+    </form>
+    <p class="footer">New here? <a routerLink="/register">Create an account</a></p>
+  </section>
+</main>

@@ -1,0 +1,44 @@
+<p class="eyebrow">SHARE TOGETHER</p>
+<div class="page-heading"><h1>Groups</h1><button type="button" (click)="showCreate.set(!showCreate())" [disabled]="busy()" [attr.aria-expanded]="showCreate()">{{ showCreate() ? 'Close form' : 'Create group' }}</button></div>
+<p class="page-intro">Keep each trip, household, or circle of friends in its own group.</p>
+@if (actionError()) { <p class="error" role="alert">{{ actionError() }}</p> }
+@if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+@if (showCreate()) {
+  <section class="card create-card" aria-label="Create a group">
+    <h2>Create a group</h2><p class="muted">You will be the owner. All bills in this group will use INR.</p>
+    <form [formGroup]="form" (ngSubmit)="create()">
+      <label for="group-name">Group name</label><input id="group-name" formControlName="name" maxlength="100" autocomplete="off" [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid" aria-describedby="name-error" />
+      @if (form.controls.name.touched && form.controls.name.invalid) { <small id="name-error" class="field-error">Enter a name with 1–100 characters.</small> }
+      <label for="group-description">Description <span class="muted">(optional)</span></label><textarea id="group-description" formControlName="description" maxlength="500" rows="3"></textarea>
+      <button type="submit" [disabled]="busy()">{{ busy() ? 'Creating…' : 'Create group' }}</button>
+    </form>
+  </section>
+}
+@if (loading()) {
+  <app-state-panel kind="loading" title="Loading your groups" message="Checking your memberships and invitations…" />
+} @else if (loadError()) {
+  <app-state-panel kind="error" title="Could not load groups" [message]="loadError()" actionLabel="Try again" (action)="load()" />
+} @else {
+  @if (invitations().length) {
+    <section aria-labelledby="invitations-heading" class="invitations">
+      <h2 id="invitations-heading">Invitations <span class="count">{{ invitations().length }}</span></h2>
+      @for (invite of invitations(); track invite.id) {
+        <article class="card invitation"><div><h3>{{ invite.groupName }}</h3><p class="muted">{{ invite.inviterName }} invited you · {{ invite.currency }}</p></div>
+          <div class="actions"><button type="button" [disabled]="busy()" (click)="respond(invite, true)" [attr.aria-label]="'Accept invitation to ' + invite.groupName">Accept</button><button class="secondary" type="button" [disabled]="busy()" (click)="respond(invite, false)" [attr.aria-label]="'Decline invitation to ' + invite.groupName">Decline</button></div>
+        </article>
+      }
+    </section>
+  }
+  <div class="list-heading"><h2>Your groups</h2><div class="list-controls"><label class="checkbox"><input type="checkbox" [checked]="showArchived()" (change)="showArchived.set(!showArchived())" />Include archived</label><button class="secondary" type="button" (click)="load()" [disabled]="busy()">Refresh</button></div></div>
+  @if (!visibleGroups().length) {
+    <app-state-panel title="No groups to show" message="Create your first group or accept an invitation from a friend. You can also include archived groups above." />
+  } @else {
+    <div class="group-grid">
+      @for (group of visibleGroups(); track group.id) {
+        <a class="card group-card" [routerLink]="['/groups', group.id]"><div class="group-meta"><span class="badge">{{ group.role === 'OWNER' ? 'Owner' : 'Member' }}</span>@if (group.archived) { <span class="badge archived">Archived</span> }</div>
+          <h3>{{ group.name }}</h3><p class="muted">{{ group.description || 'A place for your shared bills.' }}</p><p>{{ group.memberCount }} {{ group.memberCount === 1 ? 'member' : 'members' }} · {{ group.currency }}</p><span class="open-link">Open group →</span>
+        </a>
+      }
+    </div>
+  }
+}

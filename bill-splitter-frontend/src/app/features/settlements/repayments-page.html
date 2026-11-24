@@ -1,0 +1,47 @@
+<p class="eyebrow">SHARED BILLS</p><h1>Repayments</h1>
+@if (loading()) { <app-state-panel kind="loading" title="Loading repayments" message="Getting your group and repayment history…" /> }
+@else if (loadError()) { <app-state-panel kind="error" title="Group unavailable" [message]="loadError()" actionLabel="Try again" (action)="load()" /> }
+@else if (detail(); as data) {
+  <div class="heading"><a [routerLink]="['/groups', data.group.id]">← {{ data.group.name }}</a><button class="secondary" (click)="load()" [disabled]="busy()">Refresh</button></div>
+  <p class="page-intro">Record money you already sent. The recipient confirms receipt before balances change. This app does not transfer money.</p>
+  <a [routerLink]="['/groups', data.group.id, 'balances']">View balances and explanations</a>
+  @if (data.group.archived) { <p class="notice">This group is archived. You can view history and answer existing pending repayments, but cannot record new ones.</p> }
+  <div class="grid">
+    <section class="card"><h2>Suggested transfers</h2>
+      @if (suggestions(); as suggested) {
+        <p class="muted">A suggested way to clear confirmed balances. These suggestions do not record or send a payment.</p>
+        @if (suggested.pendingCount) { <p class="notice">{{ suggested.pendingCount }} pending repayments total {{ suggested.pendingAmount | currency:suggested.currency:'symbol':'1.2-2' }}. Check those before sending more money; suggestions do not subtract pending amounts.</p> }
+        @if (!suggested.transfers.length) { <p class="notice">All confirmed balances are settled up.</p> }
+        <ul class="items">@for (transfer of suggested.transfers; track $index) {
+          <li><strong>{{ transfer.senderName }} → {{ transfer.recipientName }}</strong><p>{{ transfer.amount | currency:suggested.currency:'symbol':'1.2-2' }}</p>
+          @if (transfer.senderId === auth.profile()?.id && !data.group.archived) { <button class="secondary" [disabled]="busy() || suggested.pendingCount > 0" (click)="prefill(transfer)">Use amount</button> }</li>
+        }</ul>
+      }
+    </section>
+    @if (!data.group.archived) {
+      <section class="card"><h2>Record a repayment</h2><p class="muted">You are the sender. Choose the member you paid.</p>
+        @if (!recipients().length) { <p class="notice">Invite another member before recording a repayment.</p> }
+        @else {
+          <form [formGroup]="form" (ngSubmit)="save()">
+            <label for="repayment-recipient">Paid to</label><select id="repayment-recipient" formControlName="recipientId">@for (member of recipients(); track member.userId) { <option [ngValue]="member.userId">{{ member.name }}</option> }</select>
+            <label for="repayment-amount">Amount ({{ data.group.currency }})</label><input id="repayment-amount" formControlName="amount" inputmode="decimal" maxlength="13" />
+            @if (form.controls.amount.touched && form.controls.amount.invalid) { <small class="field-error">Enter a positive amount with at most two decimal places, up to 9,999,999,999.99.</small> }
+            <label for="repayment-date">Payment date</label><input id="repayment-date" type="date" formControlName="settlementDate" />
+            @if (form.controls.settlementDate.touched && form.controls.settlementDate.invalid) { <small class="field-error">Choose a payment date.</small> }
+            @if (saveError()) { <p class="error" role="alert">{{ saveError() }}</p> }
+            <button type="submit" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Record repayment' }}</button>
+          </form>
+        }
+      </section>
+    }
+  </div>
+  <section class="card"><h2>Repayment history</h2>@if (list(); as records) {
+    @if (!records.totalItems) { <app-state-panel title="No repayments yet" message="Recorded repayments will appear here for recipient confirmation." /> }
+    @else {
+      <ul class="items">@for (record of records.items; track record.id) { <li><a [routerLink]="['/settlements', record.id]"><strong>{{ record.senderName }} → {{ record.recipientName }}</strong></a><p>{{ record.amount | currency:record.currency:'symbol':'1.2-2' }} · {{ record.status | titlecase }}</p><p class="muted">{{ record.settlementDate | date:'mediumDate' }}</p>
+        @if (record.status === 'PENDING' && record.recipientId === auth.profile()?.id) { <a [routerLink]="['/settlements', record.id]">Review repayment</a> }
+      </li> }</ul>
+      <nav class="pagination" aria-label="Repayment pages"><button class="secondary" [disabled]="page() === 0" (click)="changePage(page() - 1)">Previous</button><span>Page {{ page() + 1 }} of {{ records.totalPages }}</span><button class="secondary" [disabled]="page() + 1 >= records.totalPages" (click)="changePage(page() + 1)">Next</button></nav>
+    }
+  }</section>
+}

@@ -1,0 +1,33 @@
+<a class="skip-link" href="#main-content">Skip to content</a>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" routerLink="/dashboard">BillSplitter<span>Shared bills, made simple</span></a>
+    <nav aria-label="Main navigation">
+      @for (item of navigation; track item.path) {
+        <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+          <span class="nav-symbol" aria-hidden="true">{{ item.symbol }}</span>{{ item.label }}
+        </a>
+      }
+    </nav>
+    <p class="sidebar-note">Keep your shared expenses<br>in one place.</p>
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <span class="workspace-label">YOUR WORKSPACE</span>
+      <div class="session">
+        @if (auth.profile(); as profile) { <span class="profile-name">{{ profile.name }}</span> }
+        <button class="secondary" type="button" (click)="auth.logout()">Log out</button>
+      </div>
+    </header>
+    <main id="main-content" tabindex="-1">
+      @if (loading()) {
+        <app-state-panel kind="loading" title="Loading your workspace" message="Getting your account details…" />
+      } @else if (error()) {
+        <app-state-panel kind="error" title="Could not load your workspace" [message]="error()"
+          actionLabel="Try again" (action)="loadProfile()" />
+      } @else if (auth.profile()) {
+        <router-outlet />
+      }
+    </main>
+  </div>
+</div>

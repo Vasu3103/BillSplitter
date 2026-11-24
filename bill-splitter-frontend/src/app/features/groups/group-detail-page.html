@@ -1,0 +1,64 @@
+<a class="back-link" routerLink="/groups">← All groups</a>
+@if (loading()) {
+  <app-state-panel kind="loading" title="Loading group" message="Getting the details and members…" />
+} @else if (loadError()) {
+  <h1>Group unavailable</h1><app-state-panel kind="error" title="Could not open this group" [message]="loadError()" actionLabel="Try again" (action)="load()" />
+} @else if (detail(); as data) {
+  <p class="eyebrow">{{ data.group.archived ? 'ARCHIVED GROUP' : 'YOUR GROUP' }}</p>
+  <div class="heading"><h1>{{ data.group.name }}</h1><button class="secondary" type="button" (click)="load()" [disabled]="busy()">Refresh</button></div>
+  <p class="page-intro">{{ data.group.description || 'A place for your shared bills.' }}</p>
+  <p class="meta">{{ data.group.currency }} · {{ data.group.memberCount }} {{ data.group.memberCount === 1 ? 'member' : 'members' }} · You are {{ isOwner() ? 'the owner' : 'a member' }}</p>
+  @if (data.group.archived) { <p class="notice">This group is archived. Its details and memberships are read-only.</p> }
+  @if (actionError()) { <p class="error" role="alert">{{ actionError() }}</p> }
+  @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+  @if (confirmation(); as choice) {
+    <app-confirmation-panel [title]="choice.title" [message]="choice.message" [confirmLabel]="choice.label" [busy]="busy()" (confirm)="confirm()" (cancel)="confirmation.set(null)" />
+  }
+  <section class="card expense-shortcuts"><div class="heading"><h2>Shared expenses</h2><a routerLink="/expenses" [queryParams]="{ groupId: data.group.id }">View expenses</a></div>
+    <p><a [routerLink]="['/groups', data.group.id, 'balances']">View balances</a> · <a [routerLink]="['/groups', data.group.id, 'repayments']">Repayments and suggestions</a> · <a routerLink="/activity" [queryParams]="{ groupId: data.group.id }">Group activity</a></p>
+    @if (!data.group.archived) { <a [routerLink]="['/groups', data.group.id, 'expenses', 'new']">Add expense</a> }
+  </section>
+  <div class="detail-grid">
+    <section class="card" aria-labelledby="members-heading">
+      <h2 id="members-heading">Members</h2>
+      <ul class="member-list">
+        @for (member of activeMembers(); track member.userId) {
+          <li><div><strong>{{ member.name }} @if (member.userId === auth.profile()?.id) { <span class="muted">(you)</span> }</strong><p class="member-email">{{ member.email }}</p><span class="badge">{{ member.role === 'OWNER' ? 'Owner' : 'Member' }}</span></div>
+            @if (isOwner() && member.userId !== auth.profile()?.id && !data.group.archived) {
+              <div class="member-actions"><button class="secondary" type="button" [disabled]="busy()" (click)="ask('transfer', member)" [attr.aria-label]="'Make ' + member.name + ' the owner'">Make owner</button><button class="text-button danger" type="button" [disabled]="busy()" (click)="ask('remove', member)" [attr.aria-label]="'Remove ' + member.name">Remove</button></div>
+            }
+          </li>
+        }
+      </ul>
+      @if (pastMembers().length) {
+        <details><summary>Past members ({{ pastMembers().length }})</summary><ul class="member-list">
+          @for (member of pastMembers(); track member.userId) { <li><div><strong>{{ member.name }}</strong><p class="muted">{{ member.status === 'LEFT' ? 'Left the group' : 'Removed from the group' }}</p></div></li> }
+        </ul></details>
+      }
+      @if (!isOwner() && !data.group.archived) { <button class="text-button danger" type="button" [disabled]="busy()" (click)="ask('leave')">Leave group</button> }
+      @if (isOwner() && !data.group.archived) { <p class="muted help">To leave, first make another active member the owner.</p> }
+    </section>
+    @if (isOwner() && !data.group.archived) {
+      <section class="card" aria-labelledby="invite-heading"><h2 id="invite-heading">Invite a friend</h2><p class="muted">Use the email they registered with. They join only after accepting.</p>
+        <form [formGroup]="inviteForm" (ngSubmit)="invite()"><label for="invite-email">Registered email</label><input id="invite-email" type="email" formControlName="email" maxlength="254" autocomplete="off" aria-describedby="invite-error" [attr.aria-invalid]="inviteForm.controls.email.touched && inviteForm.controls.email.invalid" />
+          @if (inviteForm.controls.email.touched && inviteForm.controls.email.invalid) { <small id="invite-error" class="field-error">Enter a valid registered email address.</small> }
+          <button type="submit" [disabled]="busy()">{{ busy() ? 'Working…' : 'Send invitation' }}</button>
+        </form>
+        @if (data.pendingInvitations.length) { <h3 class="pending-heading">Pending invitations</h3><ul class="pending-list">@for (invite of data.pendingInvitations; track invite.id) { <li>{{ invite.inviteeEmail }} <span class="badge">Pending</span></li> }</ul> }
+      </section>
+    } @else {
+      <app-state-panel title="Keep your shared bills together" message="Open Expenses to see who paid and each participant's share." />
+    }
+  </div>
+  @if (isOwner() && !data.group.archived) {
+    <section class="card settings" aria-labelledby="settings-heading"><div class="heading"><h2 id="settings-heading">Group settings</h2><button class="secondary" type="button" [disabled]="busy()" (click)="showEdit.set(!showEdit())" [attr.aria-expanded]="showEdit()">{{ showEdit() ? 'Cancel editing' : 'Edit details' }}</button></div>
+      @if (showEdit()) {
+        <form [formGroup]="editForm" (ngSubmit)="update()"><label for="edit-name">Group name</label><input id="edit-name" formControlName="name" maxlength="100" aria-describedby="edit-name-error" [attr.aria-invalid]="editForm.controls.name.touched && editForm.controls.name.invalid" />
+          @if (editForm.controls.name.touched && editForm.controls.name.invalid) { <small id="edit-name-error" class="field-error">Enter a name with 1–100 characters.</small> }
+          <label for="edit-description">Description <span class="muted">(optional)</span></label><textarea id="edit-description" formControlName="description" rows="3" maxlength="500"></textarea><button type="submit" [disabled]="busy()">Save details</button>
+        </form>
+      }
+      <div class="archive-row"><div><h3>Archive group</h3><p class="muted">Keep the group visible as read-only history and cancel pending invitations.</p></div><button class="text-button danger" type="button" [disabled]="busy()" (click)="ask('archive')">Archive group</button></div>
+    </section>
+  }
+}

@@ -1,0 +1,25 @@
+<main class="auth-page">
+  <section class="auth-card" aria-labelledby="register-title">
+    <a class="brand" routerLink="/">BillSplitter</a>
+    <h1 id="register-title">Create your account</h1>
+    <p class="muted">Start keeping shared expenses in one place.</p>
+    @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+    <form [formGroup]="form" (ngSubmit)="register()" [attr.aria-busy]="loading()">
+      <label for="register-name">Name</label>
+      <input id="register-name" formControlName="name" autocomplete="name" maxlength="100">
+      @if (form.controls.name.touched && form.controls.name.invalid) { <small class="field-error">Enter your name (up to 100 characters).</small> }
+      <label for="register-email">Email</label>
+      <input id="register-email" type="email" formControlName="email" autocomplete="username" maxlength="254">
+      @if (form.controls.email.touched && form.controls.email.invalid) { <small class="field-error">Enter a valid email address.</small> }
+      <label for="register-password">Password</label>
+      <input id="register-password" type="password" formControlName="password" autocomplete="new-password" maxlength="72" aria-describedby="password-help">
+      <small id="password-help" class="muted">Use at least 8 characters. Maximum 72 UTF-8 bytes.</small>
+      @if (form.controls.password.touched && form.controls.password.invalid) { <small class="field-error">Use 8–72 characters, within 72 UTF-8 bytes.</small> }
+      <label for="confirm-password">Confirm password</label>
+      <input id="confirm-password" type="password" formControlName="confirmPassword" autocomplete="new-password" maxlength="72">
+      @if (form.controls.confirmPassword.touched && (form.hasError('mismatch') || form.controls.confirmPassword.invalid)) { <small class="field-error">Passwords must match.</small> }
+      <button type="submit" [disabled]="loading()">{{ loading() ? 'Creating account…' : 'Create account' }}</button>
+    </form>
+    <p class="footer">Already registered? <a routerLink="/login">Log in</a></p>
+  </section>
+</main>

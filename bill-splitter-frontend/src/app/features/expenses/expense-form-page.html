@@ -1,0 +1,41 @@
+<p class="eyebrow">SHARED BILLS</p><h1>{{ editing() ? 'Edit expense' : 'Add expense' }}</h1>
+@if (loading()) { <app-state-panel kind="loading" title="Loading group" message="Getting the active members…" /> }
+@else if (loadError()) { <app-state-panel kind="error" title="Group unavailable" [message]="loadError()" actionLabel="Try again" (action)="load()" /> }
+@else if (detail(); as data) {
+  <a class="back-link" [routerLink]="['/groups', data.group.id]">← {{ data.group.name }}</a>
+  @if (data.group.archived) { <app-state-panel title="This group is archived" message="You can view its history, but cannot add expenses." /> }
+  @else if (editing() && !original()?.canEdit) { <app-state-panel title="This expense cannot be edited" message="Only its creator or the group owner can edit an active expense." /> } @else {
+    <p class="page-intro">Choose a split method and everyone who shared this bill.</p>
+    <form [formGroup]="form" (ngSubmit)="save()" class="expense-grid">
+      <section class="card">
+        <label for="expense-description">Description</label><input id="expense-description" formControlName="description" maxlength="200" autocomplete="off" />
+        @if (form.controls.description.touched && form.controls.description.invalid) { <small class="field-error">Enter a description with 1–200 characters.</small> }
+        <label for="expense-category">Category</label><select id="expense-category" formControlName="category">@for (category of categories; track category) { <option [value]="category">{{ category | titlecase }}</option> }</select>
+        <label for="expense-total">Total ({{ data.group.currency }})</label><input id="expense-total" formControlName="total" inputmode="decimal" placeholder="900.00" maxlength="13" />
+        @if (form.controls.total.touched && form.controls.total.invalid) { <small class="field-error">Enter a positive amount with at most two decimal places, up to 9,999,999,999.99.</small> }
+        <label for="expense-date">Expense date</label><input id="expense-date" type="date" formControlName="expenseDate" />
+        @if (form.controls.expenseDate.touched && form.controls.expenseDate.invalid) { <small class="field-error">Choose an expense date.</small> }
+        <label for="expense-payer">Paid by</label><select id="expense-payer" formControlName="payerId">@for (member of members(); track member.userId) { <option [ngValue]="member.userId">{{ member.name }}</option> }</select>
+        @if (form.controls.payerId.touched && form.controls.payerId.invalid) { <small class="field-error">Choose the payer.</small> }
+      </section>
+      <section class="card">
+        <fieldset><legend>Participants</legend><p class="muted">The payer can be included or left out. Select up to 100 members.</p>
+          @for (member of members(); track member.userId) {
+            <label class="checkbox-row"><input type="checkbox" [checked]="participants().includes(member.userId)" [disabled]="busy()" (change)="toggle(member.userId)" [attr.data-participant]="member.userId" />{{ member.name }}</label>
+          }
+        </fieldset>
+        @if (submitted() && (!participants().length || participants().length > 100)) { <small class="field-error">Choose between 1 and 100 participants.</small> }
+        <label for="split-method">Split method</label><select id="split-method" [value]="method()" [disabled]="busy()" (change)="setMethod($any($event.target).value)"><option value="EQUAL">Equal</option><option value="EXACT">Exact amounts</option><option value="PERCENTAGE">Percentage</option><option value="WEIGHTED">Weighted shares</option></select> @if (method() !== 'EQUAL') { <p class="muted">{{ method() === 'EXACT' ? 'Amounts must match the total, with at most two decimal places. Zero is allowed.' : method() === 'PERCENTAGE' ? 'Percentages must add up to 100. Zero is allowed.' : 'Enter a positive weight for each member, such as 1, 2, 1.' }}</p> @for (member of members(); track member.userId) { @if (participants().includes(member.userId)) { <label [for]="'split-' + member.userId">{{ member.name }} {{ method() === 'PERCENTAGE' ? '(%)' : method() === 'EXACT' ? '(INR)' : '(weight)' }}</label><input [id]="'split-' + member.userId" [attr.data-split]="member.userId" inputmode="decimal" maxlength="17" [value]="splitValues()[member.userId] || ''" [disabled]="busy()" (input)="setValue(member.userId, $any($event.target).value)" /> } } } @if (submitted() && !preview().length) { <p class="field-error" role="alert">Check the split values and total. Percentages must total 100 and weights must be positive.</p> } <h2>Share preview</h2>
+        @if (preview().length) {
+          <ul class="share-list">@for (share of preview(); track share.userId) { <li><span>{{ share.name }}</span><strong>{{ share.amount | currency:data.group.currency:'symbol':'1.2-2' }}</strong></li> }</ul>
+          <p class="muted">Any rounding adjustment is included in the shares. Saved shares always add up to the total.</p>
+        } @else { <p class="muted">Enter a total and choose participants to preview the shares.</p> }
+      </section>
+      <div class="form-actions"> @if (editing()) { <label for="edit-reason">Reason for change</label><textarea id="edit-reason" maxlength="500" [value]="reason()" [disabled]="busy()" (input)="reason.set($any($event.target).value)"></textarea> @if (submitted() && !reason().trim()) { <p class="field-error">Enter a reason for the revision history.</p> } <p class="muted">Confirmed repayments stay recorded. This change may create a new balance.</p> } @if (conflict()) { <button type="button" class="secondary" (click)="load()">Reload latest expense</button><p class="muted">Reload replaces this draft with the latest saved values.</p> }
+        @if (saveError()) { <p class="error" role="alert">{{ saveError() }}</p> }
+        <button type="submit" [disabled]="busy() || conflict()">{{ busy() ? 'Saving…' : 'Save expense' }}</button>
+        <a class="secondary-link" [routerLink]="['/expenses']" [queryParams]="{ groupId: data.group.id }">Cancel</a>
+      </div>
+    </form>
+  }
+}
